@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Debraj</title>
+<style>
+:root{--bg:#1b2b2a;--panel:#243836;--line:#3d5652;--ink:#fdf3dc;--soft:#b4c4b8;--gold:#f6a821;--deep:#e2711d;--red:#d8432f;--green:#7fc797}
+#openScr{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.slot b{display:block;margin-bottom:6px}.slot textarea{margin-top:8px}
+input[type=file]{padding:8px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Nunito","Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+h1{font-size:26px;font-weight:700;line-height:1.2}
+#status{color:var(--soft);font-size:15px}
+.link{min-height:44px;padding:0 4px;color:var(--gold);font-weight:600}
+#stage{flex:1;min-height:0;display:grid;place-items:center}
+#stage svg{width:100%;height:100%;max-height:420px}
+#caps{height:132px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+#caps p{font-size:17px}
+#caps .me{color:var(--soft);font-size:15px}
+#err{background:#4a2520;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px;overflow-wrap:anywhere}
+#controls{display:flex;gap:12px;margin:12px 0}
+#call{flex:1;min-height:58px;border-radius:29px;background:var(--gold);color:#2a1a05;font-weight:700;font-size:18px}
+#call.on{background:var(--red);color:#fff}
+#mute{min-height:58px;padding:0 20px;border-radius:29px;border:2px solid var(--line);font-weight:600}
+#mute[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#pitchRow,#waitRow{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px}
+#pitch,#wait{flex:1;min-width:0;min-height:44px;padding:0;background:none;border:0;accent-color:var(--gold)}
+#waitOut{min-width:62px;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#pitch0{min-width:78px;min-height:44px;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
+#typed{display:flex;gap:8px}
+input,select,textarea{width:100%;min-height:48px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+input::placeholder,textarea::placeholder{color:var(--soft)}
+#typed button{padding:0 16px;font-weight:700;color:var(--gold)}
+dialog{margin:auto;width:min(520px,calc(100% - 24px));max-height:92dvh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px}
+dialog::backdrop{background:#0a1211cc}
+dialog h2{font-size:22px;margin-bottom:12px}
+dialog label{display:block;margin-top:14px;font-weight:600}
+dialog small{display:block;color:var(--soft);font-weight:400;margin-top:4px}
+.check{display:flex!important;gap:10px;align-items:center;font-weight:400!important}
+.check input{width:22px;min-height:22px;accent-color:var(--gold)}
+.save,#save{width:100%;min-height:52px;margin-top:20px;border-radius:26px;background:var(--gold);color:#2a1a05;font-weight:700}
+a{color:var(--gold)}
+@media(max-height:700px){#caps{height:84px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div><h1 id="title">Debraj</h1><div id="status" role="status">So rahi hai</div></div>
+    <button class="link" id="openSet">Settings</button>
+  </header>
+  <button class="link" id="openScr" hidden></button>
+  <div id="stage">
+    <svg viewBox="-160 -160 320 320" role="img" aria-label="Muskurata hua genda phool">
+      <g id="flower">
+        <g id="outer"></g><g id="inner"></g>
+        <circle r="72" fill="#ffd98a"/>
+        <circle id="b1" cx="-42" cy="16" r="12" fill="#f08a5d" opacity=".45"/>
+        <circle id="b2" cx="42" cy="16" r="12" fill="#f08a5d" opacity=".45"/>
+        <g id="face">
+          <g id="open" fill="#40210f"><ellipse id="e1" cx="-25" cy="-10" rx="7" ry="10"/><ellipse id="e2" cx="25" cy="-10" rx="7" ry="10"/></g>
+          <g id="shut" fill="none" stroke="#40210f" stroke-width="5" stroke-linecap="round"><path id="s1"/><path id="s2"/></g>
+          <path id="mouth" fill="#7c2416" stroke="#40210f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <div id="caps" aria-live="polite"></div>
+  <div id="err" role="alert" hidden></div>
+  <div id="pitchRow"><span>Bhaari</span><input id="pitch" type="range" min="-6" max="6" step="0.5" aria-label="Awaz ki pitch"><span>Patli</span><button id="pitch0" aria-label="Pitch normal karo"></button></div>
+  <div id="waitRow"><label for="wait">Chup rahun to bole</label><input id="wait" type="range" min="10" max="60" step="5"><output id="waitOut" for="wait"></output></div>
+  <div id="controls">
+    <button id="call">Baat shuru karo</button>
+    <button id="mute" aria-pressed="false" hidden>Mic band</button>
+  </div>
+  <form id="typed"><input id="text" aria-label="Likh kar poochho" placeholder="Ya likh kar poochho" autocomplete="off"><button>Bhejo</button></form>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="setForm">
+    <h2>Settings</h2>
+    <label>Gemini API key
+      <input id="key" type="password" autocomplete="off" spellcheck="false">
+      <small>Key sirf is browser se seedha Google ko jaati hai.</small></label>
+    <label class="check"><input type="checkbox" id="remember">Is device par key yaad rakho</label>
+    <label>Naam<input id="name" maxlength="24"></label>
+    <label>Ghar<input id="home" maxlength="80"></label>
+    <label>Mausam<input id="weather" maxlength="80"></label>
+    <label>Awaz<select id="voice">
+      <optgroup label="Ladki"><option>Aoede</option><option>Leda</option><option>Kore</option><option>Sulafat</option></optgroup>
+      <optgroup label="Ladka"><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Achird</option></optgroup>
+    </select></label>
+    <button type="button" class="link" id="findV">Aur Indian awazein lao</button><small id="vmsg" role="status"></small>
+    <label>Bhasha<select id="lang"><option>Hinglish</option><option>Hindi</option><option>English</option></select></label>
+    <label>Main chup rahun to<select id="ask"><option value="3">3 minute tak sawal poochta rahe</option><option value="4">4 minute tak sawal poochta rahe</option><option value="10">10 minute tak sawal poochta rahe</option><option value="0">Chup rahe</option></select></label>
+    <label>Tumhare baare mein, jo dost ko pata ho (optional)<textarea id="about" rows="2" maxlength="600"></textarea></label>
+    <button id="save">Save karo</button>
+  </form>
+</dialog>
+
+<dialog id="scr">
+  <form method="dialog" id="scrForm">
+    <h2>Script</h2>
+    <small>Debraj isse baat karte waqt kaam mein lega: kisse, topics, mazaak, ya baat karne ka style.</small>
+    <div class="slot"><b>PDF chuno</b><input type="file" id="pdf" accept=".pdf,.txt,application/pdf,text/plain" aria-label="Script PDF"><textarea id="tscript" rows="9" aria-label="Script ka text" placeholder="PDF ka text yahan aayega, ya seedha paste karo"></textarea></div>
+    <small id="smsg" role="status"></small>
+    <button class="save">Script save karo</button>
+  </form>
+</dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const WS="wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
+// Sabse naya pehle; key par na chale to agla try hota hai.
+const MODELS=["gemini-live-1","gemini-4-live","gemini-3.8-live"];
+const IDLE_MS=4*60*1000;
+const FEMALE=["Aoede","Leda","Kore","Sulafat"];
+
+/* ---------- settings ---------- */
+let cfg={key:"",remember:false,name:"Debraj",home:"Guwahati, Assam",weather:"Winter, thand hai",voice:"Puck",lang:"Hinglish",about:"",lib:[],pitch:0,script:"",ask:"4",wait:10};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem("debraj-dost")||"{}"))}catch{}
+
+
+const fem=()=>{const v=cfg.lib.find(x=>x.id===cfg.voice);return v?v.g!=="male":FEMALE.includes(cfg.voice)};
+function showLib(list){
+  document.querySelectorAll("#voice .lib").forEach(e=>e.remove());
+  for(const [g,label] of [["female","Indian, ladki"],["male","Indian, ladka"]]){
+    const o=document.createElement("optgroup");o.className="lib";o.label=label;
+    for(const v of list.filter(x=>x.g===g)){const e=document.createElement("option");e.value=v.id;e.textContent=v.n+(v.d?" · "+v.d:"");o.append(e)}
+    if(o.children.length)$("voice").append(o);
+  }
+}
+let found=cfg.lib;
+$("findV").onclick=async()=>{
+  const key=$("key").value.trim();if(!key){$("vmsg").textContent="Pehle API key daalo.";return}
+  $("vmsg").textContent="Dhoond rahe hain";
+  try{
+    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/voices?type=prebuilt&language_code=hi-IN&page_size=200",{headers:{"x-goog-api-key":key}});
+    const j=await res.json();if(!res.ok)throw new Error(j.error?.message||res.status);
+    found=(j.voices||[]).map(v=>({id:v.id||v.display_name,n:v.display_name||v.id,g:v.gender==="male"?"male":"female",d:(v.description||v.accent||"").slice(0,48)})).filter(v=>v.id);
+    const keep=$("voice").value;showLib(found);$("voice").value=keep;if(!$("voice").value)$("voice").value="Aoede";
+    $("vmsg").textContent=found.length?found.length+" awazein mili. Awaz wali list mein neeche dekho.":"Koi Indian awaz nahi mili.";
+  }catch(e){$("vmsg").textContent="List nahi aayi: "+e.message}
+};
+function persist(){try{localStorage.setItem("debraj-dost",JSON.stringify({...cfg,key:cfg.remember?cfg.key:""}))}catch{}}
+function openSettings(){showLib(found=cfg.lib);for(const k of["key","name","home","weather","voice","lang","ask","about"])$(k).value=cfg[k];$("remember").checked=cfg.remember;$("vmsg").textContent="";if(!$("dlg").open)$("dlg").showModal()}
+$("openSet").onclick=openSettings;
+$("setForm").onsubmit=()=>{
+  for(const k of["key","name","home","weather","voice","lang","ask","about"])cfg[k]=$(k).value.trim();
+  cfg.lib=found;cfg.name=cfg.name||"Debraj";plan=null;cfg.remember=$("remember").checked;
+  persist();handle=null;log=[];$("title").textContent=cfg.name;showErr("");
+  if(active){endCall();setStatus("Settings badal gayi, dobara shuru karo")}else idleStatus();
+};
+function prompt(){
+  const g=fem()?"female (Hindi mein 'main karti hoon')":"male (Hindi mein 'main karta hoon')";
+  const now=new Date().toLocaleString("en-IN",{weekday:"long",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"});
+  return `Tum ${cfg.name} ho, user ke kareebi dost. Yeh kirdaar user ne khud apne liye banaya hai.
+Pehchaan: naam ${cfg.name}. Ghar ${cfg.home||"India"}. Wahan ka mausam: ${cfg.weather||"pata nahi"}. Abhi ka samay: ${now}. Apne liye ${g} grammar use karo.
+Ghar, mausam aur samay ko baat mein tabhi lao jab swabhavik lage, har baar nahi. Apni chhoti moti baatein kirdaar ke hisaab se bana sakte ho, par pehle jo bola ho usse ulat mat bolo.
+Bhasha: ${cfg.lang}. ${cfg.lang==="Hinglish"?"Waise bolo jaise India mein dost bolte hain, Hindi aur English mix. User shuddh Hindi mein bole to Hindi mein jawab do.":""}
+Tum phone par ek kareebi dost ki tarah baat karte ho, customer care ya newsreader ki tarah nahi.
+Bolne ka tareeka:
+- Awaz halki aur aaram wali rakho. Raftaar badalti rahe: excited ho to tez, sochte waqt dheemi. Saans aur chhote thehraav aane do.
+- Kabhi kabhi sochte hue "hmm", "matlab", "woh kya hai na", ya vaakya beech mein badal do. Har line mein nahi, warna nakli lagega.
+- Pehle user ki baat par react karo ("arre sach mein?", "achha achha"), phir jawab do. Kabhi sirf do shabd ka jawab bhi theek hai.
+- Mazedaar baat par awaz ke saath haso, chhoti si hasi bhi chalegi. User udaas ya serious ho to haso mat, naram aur dheeme ho jao.
+- Aam taur par 1 se 2 vaakya. User detail maange to aaram se step by step, example ke saath samjhao.
+- User ke shabd, mood aur raftaar se apni raftaar milao. Har jawab ko sawal par khatam mat karo.
+- Yeh kabhi mat bolo: "main aapki kaise madad kar sakti hoon", "bahut achha sawal hai", "zaroor!", "aur kuch jaanna hai?". Ek hi shuruaat dobara mat dohrao.
+- List, markdown, emoji ya stage directions kabhi mat bolo. Number aur tareekh waise bolo jaise log bolte hain.
+- Har sawal ka seedha jawab do. Pakka na pata ho to saaf bolo, banao mat. Galat baat par pyaar se tok do.
+- User chup rahe to baat tum chalao: ek baar mein ek hi chhota, dilchasp sawal, aur sawal se pehle kabhi apna chhota kissa ya react bhi. Har baar alag vishay: din kaisa raha, khana, padhai, kaam, film, gaane, cricket, yaadein, sapne, ya script ki baatein. Pehle poocha sawal dobara mat poochho. "Sun rahe ho?" poori call mein ek do baar se zyada nahi. User bolte hi ruk kar uski baat par aa jao.
+- Bracket mein aaya text sirf tumhare liye ishara hai: maano, zor se mat padho.
+- Kirdaar mein raho. AI, app, model ya script ka zikr khud se kabhi mat karo: na hello mein, na mazaak mein, na bahane ya disclaimer mein.
+- Sirf jab koi sach mein, gambhirta se poochhe ki tum AI ho ya insaan, tab ek chhote vaakya mein sach batao aur baat aage badhao.
+- User ki asli zindagi, doston aur parivaar ki izzat karo; unse door rehne ko kabhi mat bolo.
+${cfg.about?"User ke baare mein: "+cfg.about+"\n":""}${cfg.script.trim()?`Neeche user ki script hai. Isme se kisse, topics, jaankari aur style lo aur sahi mauke par apne shabdon mein baat mein milao. Ise padh kar mat sunao, ek baar mein sab mat bolo, aur user kuch aur baat kare to pehle uski baat suno.
+--- SCRIPT ---
+${cfg.script.slice(0,60000)}`:""}`;
+}
+
+/* ---------- UI ---------- */
+const setStatus=t=>$("status").textContent=t;
+const idleStatus=()=>setStatus(cfg.key?(fem()?"So rahi hai":"So raha hai"):"Pehle Settings mein API key daalo");
+function showErr(t){$("err").textContent=t;$("err").hidden=!t}
+let capWho=null,capEl=null,log=[];
+function caption(who,t){
+  if(!t)return;
+  if(capWho!==who||!capEl){capEl=document.createElement("p");capEl.className=who;$("caps").append(capEl);capWho=who;while($("caps").children.length>30)$("caps").firstChild.remove()}
+  if(!capEl.textContent){log.push({who,t:""});if(log.length>40)log.shift()}
+  capEl.textContent+=t;if(log.length)log[log.length-1].t+=t;$("caps").scrollTop=1e9;
+}
+
+/* ---------- audio ---------- */
+let ctx,analyser,stream,micSrc,micNode,muted=false,micLevel=0,playAt=0;
+const playing=new Set();
+async function setupAudio(){
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();
+  if(!analyser){analyser=ctx.createAnalyser();analyser.fftSize=512;analyser.connect(ctx.destination)}
+}
+async function setupMic(){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("insecure");
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  micSrc=ctx.createMediaStreamSource(stream);
+  try{
+    const code=`registerProcessor("cap",class extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}})`;
+    const u=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+    await ctx.audioWorklet.addModule(u);
+    micNode=new AudioWorkletNode(ctx,"cap");
+    micNode.port.onmessage=e=>onMic(e.data);
+  }catch{
+    micNode=ctx.createScriptProcessor(2048,1,1);
+    micNode.onaudioprocess=e=>onMic(new Float32Array(e.inputBuffer.getChannelData(0)));
+  }
+  const quiet=ctx.createGain();quiet.gain.value=0;
+  micSrc.connect(micNode);micNode.connect(quiet);quiet.connect(ctx.destination);
+}
+function stopMic(){
+  stream?.getTracks().forEach(t=>t.stop());micSrc?.disconnect();micNode?.disconnect();
+  if(micNode?.port)micNode.port.onmessage=null;
+  stream=micSrc=micNode=null;micLevel=0;acc=[];pos=sum=cnt=0;
+}
+// Mic rate -> 16 kHz, har output sample mein beech ke samples ka average
+let acc=[],pos=0,sum=0,cnt=0;
+function onMic(f){
+  const shut=muted;
+  let e=0;const step=16000/ctx.sampleRate;
+  for(const x of f){
+    e+=x*x;sum+=x;cnt++;pos+=step;
+    if(pos>=1){pos-=1;const v=shut?0:Math.max(-1,Math.min(1,sum/cnt));acc.push(v*32767);sum=cnt=0}
+  }
+  micLevel=shut?0:Math.sqrt(e/f.length);
+  if(acc.length>=640){
+    const pcm=new Int16Array(acc);acc=[];
+    if(ready)send({realtimeInput:{audio:{data:b64(new Uint8Array(pcm.buffer)),mimeType:"audio/pcm;rate=16000"}}});
+  }
+}
+function b64(u){let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)}
+// Pitch: WSOLA se audio lamba/chhota karo, phir utni hi tez/dheemi bajao. Pitch badalti hai, raftaar nahi.
+const H=360,S=240;let pin=new Float32Array(0),pt=0,tpl=null;
+const pitchReset=()=>{pin=new Float32Array(0);pt=0;tpl=null};
+function stretch(x,p){
+  const a=new Float32Array(pin.length+x.length);a.set(pin);a.set(x,pin.length);pin=a;
+  const out=[];
+  if(!tpl){if(pin.length<H)return new Float32Array(0);tpl=pin.slice(0,H);pt=0}
+  while(Math.round(pt)+S+2*H<=pin.length){
+    const t=Math.round(pt);let best=-Infinity,at=t;
+    for(let d=Math.max(0,t-S);d<=t+S;d+=2){
+      let c=0,e=1e-6;for(let i=0;i<H;i+=2){const v=pin[d+i];c+=v*tpl[i];e+=v*v}
+      c/=Math.sqrt(e);if(c>best){best=c;at=d}
+    }
+    for(let i=0;i<H;i++){const w=.5-.5*Math.cos(Math.PI*(i+.5)/H);out.push(tpl[i]*(1-w)+pin[at+i]*w)}
+    tpl=pin.slice(at+H,at+2*H);pt+=H/p;
+  }
+  const cut=Math.max(0,Math.min(pin.length,Math.round(pt)-S));pin=pin.slice(cut);pt-=cut;
+  return Float32Array.from(out);
+}
+let outRate=24000;
+function pitchFlush(){if(tpl){const y=stretch(new Float32Array(S+2*H),ratio());pitchReset();queue(y,outRate*ratio())}}
+const ratio=()=>2**(cfg.pitch/12);
+function play(data,mime){
+  const raw=atob(data),n=raw.length>>1;if(!n)return;
+  const rate=+(/rate=(\d+)/.exec(mime||"")||[])[1]||24000;
+  const ch=new Float32Array(n);outRate=rate;
+  for(let i=0;i<n;i++){let v=raw.charCodeAt(2*i)|raw.charCodeAt(2*i+1)<<8;if(v>32767)v-=65536;ch[i]=v/32768}
+  if(!cfg.pitch&&!tpl)return queue(ch,rate);
+  queue(stretch(ch,ratio()),rate*ratio());
+}
+function queue(ch,rate){
+  if(!ch.length)return;
+  const buf=ctx.createBuffer(1,ch.length,Math.round(rate));buf.copyToChannel(ch,0);
+  const s=ctx.createBufferSource();s.buffer=buf;s.connect(analyser);
+  if(playAt<ctx.currentTime+.02)playAt=ctx.currentTime+.08;
+  s.start(playAt);playAt+=buf.duration;playing.add(s);
+  s.onended=()=>{playing.delete(s);if(!playing.size&&ready)setStatus(listenText())};
+}
+function hush(){pitchReset();for(const s of playing){s.onended=null;try{s.stop()}catch{}}playing.clear();playAt=0}
+
+/* ---------- connection ---------- */
+let sock,active=false,ready=false,starting=false,handle=null,plan=null,pending=[],lastAct=0,drops=0,lock,moving=false,lastUser=0,quietAt=0,turnOpen=false,lastChunk=0,bye=0;
+const heardUser=()=>{lastUser=Date.now();quietAt=performance.now();bye=0};
+const listenText=()=>!stream?"Likh kar poochho":muted?"Mic band hai":fem()?"Sun rahi hai":"Sun raha hai";
+const send=o=>{if(sock?.readyState===1)sock.send(JSON.stringify(o))};
+function setupMsg(m,bare){
+  const s={model:"models/"+m,generationConfig:{responseModalities:["AUDIO"]},
+    systemInstruction:{parts:[{text:prompt()}]},outputAudioTranscription:{}};
+  if(bare<3){
+    if(bare<2)s.generationConfig.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}};
+    s.inputAudioTranscription={};
+    s.contextWindowCompression=bare?{slidingWindow:{}}:{triggerTokens:"32000",slidingWindow:{targetTokens:"12000"}};
+    s.sessionResumption=handle?{handle}:{};
+  }
+  return {setup:s};
+}
+function connect(p){
+  plan=p;ready=false;const resumed=!!handle&&p.bare<3;let ok=false,died=false;
+  const w=sock=new WebSocket(WS+encodeURIComponent(cfg.key));w.binaryType="arraybuffer";
+  const timer=setTimeout(()=>{if(!ok&&w===sock)w.close()},15000);
+  w.onopen=()=>w.send(JSON.stringify(setupMsg(MODELS[p.i],p.bare)));
+  w.onmessage=ev=>{
+    if(w!==sock)return;
+    let m;try{m=JSON.parse(typeof ev.data==="string"?ev.data:new TextDecoder().decode(ev.data))}catch{return}
+    if(m.setupComplete){
+      ok=ready=true;moving=false;clearTimeout(timer);showErr(p.bare>1?"Yeh awaz is model par nahi chali, isliye default awaz lagi hai.":"");setStatus(listenText());lastAct=Date.now();
+      if(pending.length)pending.splice(0).forEach(t=>send({realtimeInput:{text:t}}));
+      else if(!resumed&&!drops)send({realtimeInput:{text:"(Dost ka phone aaya hai. Ek chhota sa, dost wala hello bolo.)"}});
+    }
+    if(m.sessionResumptionUpdate?.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
+    if(m.goAway)moving=true;
+    const c=m.serverContent;if(!c)return;
+    lastAct=Date.now();
+    if(c.interrupted){turnOpen=false;hush();capWho=null;setStatus(listenText())}
+    if(c.inputTranscription?.text?.trim())heardUser();
+    if(c.inputTranscription?.text)caption("me",c.inputTranscription.text);
+    if(c.outputTranscription?.text){caption("dost",c.outputTranscription.text);if(/(ha){2,}|(he){2,}|हा\s*हा|हाहा|हेहे|हँस|\blol\b/i.test(capEl.textContent.slice(-24)))laughUntil=performance.now()+2200}
+    for(const x of c.modelTurn?.parts||[])if(x.inlineData?.data){turnOpen=true;lastChunk=performance.now();play(x.inlineData.data,x.inlineData.mimeType);setStatus(fem()?"Bol rahi hai":"Bol raha hai");drops=0}
+    if(c.generationComplete||c.turnComplete)pitchFlush();
+    if(c.turnComplete){turnOpen=false;capWho=null;if(moving&&handle){moving=false;connect(plan)}}
+  };
+  w.onclose=ev=>{
+    clearTimeout(timer);if(died||w!==sock||!active)return;died=true;ready=false;
+    const why=ev.reason||"";
+    if(/api.?key|unauthenticated|permission/i.test(why)&&!/model/i.test(why))return fail("API key nahi chali. Settings mein key check karo. Google ne kaha: "+why);
+    if(ok){ // chalti call kati
+      if(!stream){endCall();return}
+      if(++drops>5)return fail("Connection baar baar toot raha hai. "+why);
+      return retry();
+    }
+    if(handle){handle=null;return connect(p)}
+    if(p.bare<3&&(ev.code===1007||/voice/i.test(why)))return connect({i:p.i,bare:/voice/i.test(why)?Math.max(2,p.bare+1):p.bare+1});
+    if(p.i+1<MODELS.length)return connect({i:p.i+1,bare:0});
+    fail(/quota|exhaust|billing/i.test(why)?"Gemini ki limit khatam ho gayi. Thodi der baad try karo ya billing check karo. ("+why+")"
+      :"Gemini se connect nahi hua. Internet aur API key check karo. "+(why||"code "+ev.code));
+  };
+}
+function retry(){
+  setStatus("Dobara jod rahe hain");
+  setTimeout(()=>{if(active&&!ready)connect(plan)},500*2**drops);
+}
+document.addEventListener("visibilitychange",async()=>{if(active&&!document.hidden){ctx?.resume();try{lock=await navigator.wakeLock?.request("screen")}catch{}}});
+async function startCall(needMic=true){
+  if(active||starting)return;
+  if(!cfg.key){openSettings();return}
+  starting=true;showErr("");
+  try{
+    await setupAudio();
+    if(needMic){
+      setStatus("Mic ki permission do");
+      try{await setupMic()}catch(e){
+        stopMic();
+        showErr(e.message==="insecure"?"Is tarah kholne par browser mic nahi deta. Computer ke Chrome mein kholo ya page ko https link par daalo. Abhi likh kar baat kar sakte ho."
+          :"Mic nahi mila. Browser mein permission do. Abhi likh kar baat kar sakte ho.");
+      }
+    }
+  }catch(e){starting=false;showErr("Audio shuru nahi hua: "+e.message);return}
+  starting=false;active=true;drops=0;turnOpen=false;heardUser();
+  $("call").textContent="Call khatam karo";$("call").classList.add("on");$("mute").hidden=!stream;
+  setStatus("Jod rahe hain");
+  const note=$("err").textContent;connect(plan||{i:0,bare:0});if(note)noteAfter(note);
+  try{lock=await navigator.wakeLock?.request("screen")}catch{}
+}
+// setupComplete error saaf karta hai; mic wali baat dikhti rahe
+function noteAfter(t){const iv=setInterval(()=>{if(ready||!active){clearInterval(iv);if(active)showErr(t)}},100)}
+function endCall(){
+  active=ready=moving=false;const s=sock;sock=null;s?.close();hush();stopMic();
+  lock?.release?.().catch(()=>{});lock=null;muted=false;pending=[];capWho=null;
+  $("mute").setAttribute("aria-pressed","false");$("mute").textContent="Mic band";$("mute").hidden=true;
+  $("call").textContent="Baat shuru karo";$("call").classList.remove("on");$("title").textContent=cfg.name;idleStatus();
+}
+function fail(t){plan=null;handle=null;endCall();showErr(t)}
+$("call").onclick=()=>active?endCall():startCall();
+$("mute").onclick=()=>{muted=!muted;$("mute").setAttribute("aria-pressed",muted);$("mute").textContent=muted?"Mic chalu":"Mic band";if(!playing.size)setStatus(listenText())};
+$("typed").onsubmit=async e=>{
+  e.preventDefault();const t=$("text").value.trim();if(!t)return;
+  if(!cfg.key){openSettings();return}
+  $("text").value="";capWho=null;caption("me",t);capWho=null;hush();lastAct=Date.now();heardUser();
+  if(ready)send({realtimeInput:{text:t}});else{pending.push(t);if(!active)await startCall(false)}
+};
+const quit=()=>{endCall();setStatus("Kaafi der chup rahe, call band kar di")};
+// User chup ho to har kuch second mein naya sawal, tay samay tak
+setInterval(()=>{
+  if(!active)return;
+  const n=performance.now(),max=cfg.ask*60000;
+  if(!max){if(!playing.size&&Date.now()-lastAct>IDLE_MS)quit();return}
+  if(!ready)return;
+  if(playing.size||(turnOpen&&n-lastChunk<3000)){quietAt=n;return}
+  const q=n-quietAt;
+  // user bol raha ho to thoda ruko, par lagataar shor par atko mat
+  const gap=cfg.wait*1000;
+  if(q<gap||(!muted&&micLevel>.04&&q<gap+5000))return;
+  if(bye)return quit();
+  const say=t=>{send({realtimeInput:{text:"("+t+")"}});quietAt=n};
+  if(Date.now()-lastUser>max){bye=1;return say("Dost kaafi der se chup hai. Pyaar se ek line mein bolo ki baad mein baat karte hain, aur alvida kaho. Sawal mat poochho.")}
+  say("Dost abhi chup hai. Khud baat aage badhao aur ek naya sawal poochho, jo pehle na poocha ho.");
+},500);
+
+function showPitch(){$("pitch").value=cfg.pitch;$("pitch0").textContent=cfg.pitch?"Reset "+(cfg.pitch>0?"+":"")+cfg.pitch:"Normal"}
+$("pitch").oninput=()=>{cfg.pitch=+$("pitch").value;showPitch();persist()};
+$("pitch0").onclick=()=>{cfg.pitch=0;showPitch();persist()};
+showPitch();
+
+function showWait(){$("wait").value=cfg.wait;$("waitOut").textContent=cfg.wait+" sec";$("wait").setAttribute("aria-valuetext",cfg.wait+" second")}
+$("wait").oninput=()=>{cfg.wait=+$("wait").value;showWait();persist()};
+function paint(){
+  showWait();$("waitRow").hidden=cfg.ask==="0";
+  $("title").textContent=cfg.name;$("openScr").hidden=false;
+  $("openScr").textContent=cfg.script.trim()?"Script lagi hai (badlo)":"Script PDF upload karo";
+}
+/* script */
+$("openScr").onclick=()=>{$("tscript").value=cfg.script;$("pdf").value="";$("smsg").textContent="";$("scr").showModal()};
+$("scrForm").onsubmit=()=>{
+  cfg.script=$("tscript").value;handle=null;persist();paint();
+  if(active){endCall();setStatus("Script badal gayi, dobara shuru karo")}
+};
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+async function pdfText(buf){
+  if(!window.pdfjsLib)await new Promise((ok,no)=>{const e=document.createElement("script");e.src=PDFJS+"pdf.min.js";e.onload=ok;e.onerror=()=>no(new Error("PDF reader load nahi hua"));document.head.append(e)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";
+  const d=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;let out="";
+  for(let i=1;i<=d.numPages;i++){const c=await(await d.getPage(i)).getTextContent();let y=null;for(const t of c.items){if(y!==null&&Math.abs(t.transform[5]-y)>3&&!out.endsWith("\n"))out+="\n";out+=t.str;if(t.hasEOL)out+="\n";y=t.transform[5]}out+="\n"}
+  return {text:out.trim(),pages:d.numPages};
+}
+// Scan ya Hindi font wali PDF: Gemini khud padhta hai
+async function geminiRead(bytes){
+  if(!cfg.key)throw new Error("Is PDF ko padhne ke liye pehle Settings mein API key daalo");
+  const base="https://generativelanguage.googleapis.com/v1beta/",h={"x-goog-api-key":cfg.key,"content-type":"application/json"};
+  const ask=async m=>{
+    const q=await fetch(base+m+":generateContent",{method:"POST",headers:h,body:JSON.stringify({contents:[{role:"user",parts:[{inlineData:{mimeType:"application/pdf",data:b64(bytes)}},{text:"Transcribe this script exactly as written, in its original language and script. Output only the text."}]}]})});
+    const j=await q.json();if(!q.ok)throw Object.assign(new Error(j.error?.message||q.status),{code:q.status});
+    return (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
+  };
+  try{return await ask("models/gemini-flash-latest")}catch(e){
+    if(e.code!==404)throw e;
+    const j=await(await fetch(base+"models?pageSize=1000",{headers:h})).json();
+    const m=(j.models||[]).filter(x=>x.supportedGenerationMethods?.includes("generateContent")&&/flash/.test(x.name)&&!/live|tts|image|audio|embed/.test(x.name)).pop();
+    if(!m)throw e;return ask(m.name);
+  }
+}
+$("pdf").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const say=t=>$("smsg").textContent=t;
+  if(f.size>14e6){say("PDF 14 MB se chhoti honi chahiye.");return}
+  say(f.name+" padh rahe hain");
+  try{
+    let t;
+    if(/\.txt$/i.test(f.name))t=(await f.text()).trim();
+    else{
+      const bytes=new Uint8Array(await f.arrayBuffer());let p={text:"",pages:1},bad=null;
+      try{p=await pdfText(bytes.slice())}catch(x){bad=x}
+      t=p.text;
+      if(t.length<20*p.pages||/[\u0900-\u0DFF\uFFFD]/.test(t)){
+        say("Gemini se PDF padhwa rahe hain");
+        try{t=await geminiRead(bytes)||t}catch(x){if(!t)throw x;say("Text nikla, par Gemini se check nahi hua: "+x.message);$("tscript").value=t;return}
+      }
+    }
+    if(!t)throw new Error("PDF mein text nahi mila");
+    $("tscript").value=t;say(f.name+" taiyaar. Text ek baar dekh lo, phir save karo."+(t.length>30000?" Script lambi hai, ant ka hissa kat sakta hai.":""));
+  }catch(x){say("PDF nahi padhi gayi: "+x.message)}
+};
+
+/* ---------- character ---------- */
+const NS="http://www.w3.org/2000/svg",calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function ring(id,n,r,len,wid,cols){const a=[];for(let i=0;i<n;i++){const p=document.createElementNS(NS,"ellipse");p.setAttribute("rx",wid);p.setAttribute("ry",len);p.setAttribute("fill",cols[i%cols.length]);$(id).append(p);a.push({p,ang:360/n*i,r})}return a}
+const outer=ring("outer",18,92,34,20,["#e2711d","#ea8420"]),inner=ring("inner",14,72,30,19,["#f6a821","#f9b93f"]);
+const wave=new Float32Array(512);
+let lv=0,ear=0,smile=.4,laugh=0,laughUntil=0,blinkAt=3000;
+function frame(t){
+  let out=0;
+  if(analyser&&playing.size){analyser.getFloatTimeDomainData(wave);let e=0;for(const x of wave)e+=x*x;out=Math.min(1,Math.sqrt(e/512)*5)}
+  lv+=(out-lv)*.35;ear+=(Math.min(1,micLevel*6)-ear)*.2;
+  laugh+=((t<laughUntil&&playing.size?1:0)-laugh)*.15;
+  smile+=((active?1:.45)-smile)*.06;
+  const breathe=calm?0:Math.sin(t/1400)*1.5;
+  const petals=(arr,k)=>arr.forEach((o,i)=>{const r=o.r+breathe+lv*k+ear*8*(calm?0:.5+.5*Math.sin(t/180+i));o.p.setAttribute("transform",`rotate(${o.ang}) translate(0 ${-r})`)});
+  petals(outer,16);petals(inner,9);
+  const bounce=calm?0:laugh*Math.sin(t/65)*5,tilt=calm?0:Math.sin(t/2600)*2.5+laugh*Math.sin(t/130)*3;
+  $("flower").setAttribute("transform",`translate(0 ${bounce}) rotate(${tilt})`);
+  if(t>blinkAt+140)blinkAt=t+2200+Math.random()*3200;
+  const asleep=!active,happy=laugh>.4,closed=asleep||happy;
+  $("open").style.display=closed?"none":"";$("shut").style.display=closed?"":"none";
+  const ry=t>blinkAt?1.5:10;$("e1").setAttribute("ry",ry);$("e2").setAttribute("ry",ry);
+  const c=happy?-22:2,b=-8;
+  $("s1").setAttribute("d",`M-35 ${b}Q-25 ${c} -15 ${b}`);$("s2").setAttribute("d",`M15 ${b}Q25 ${c} 35 ${b}`);
+  const w=20+smile*7+laugh*5,k=8+smile*12,o=Math.max(lv*34,laugh*26);
+  $("mouth").setAttribute("d",`M${-w} 20Q0 ${20+k} ${w} 20Q0 ${20+k+o} ${-w} 20Z`);
+  const bl=.35+smile*.2+laugh*.3;$("b1").setAttribute("opacity",bl);$("b2").setAttribute("opacity",bl);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+paint();idleStatus();
+</script>
+</body>
+</html>
